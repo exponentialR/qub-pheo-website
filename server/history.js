@@ -20,7 +20,7 @@ export function historicalMetadata(row){if(!row)return null;const {signature_byt
 export class HistoricalArchive {
   constructor(db){this.db=db;}
   get(id){return this.db.prepare('SELECT * FROM historical_records WHERE id=?').bind(id).first();}
-  async list(){return (await this.db.prepare('SELECT id,applicant_name,document_date,approved_by,shared_by,original_filename,imported_at FROM historical_records ORDER BY COALESCE(document_date,\'\') DESC,imported_at DESC LIMIT 250').all()).results;}
+  async list(){return (await this.db.prepare('SELECT id,applicant_name,institution,document_date,approved_by,approval_date,shared_by,original_filename,imported_at FROM historical_records ORDER BY COALESCE(document_date,\'\') DESC,imported_at DESC LIMIT 250').all()).results;}
   async events(id){return (await this.db.prepare("SELECT * FROM access_events WHERE json_extract(details_json,'$.historicalId')=? ORDER BY id").bind(id).all()).results;}
   async contacts(id){
     const event=await this.db.prepare("SELECT actor,created_at,details_json FROM access_events WHERE event='historical_contacts_recorded' AND json_extract(details_json,'$.historicalId')=? ORDER BY id DESC LIMIT 1").bind(id).first();
