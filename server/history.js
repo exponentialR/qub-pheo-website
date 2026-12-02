@@ -16,12 +16,64 @@ function date(form,name){
 }
 export function historicalMetadata(row){if(!row)return null;const {signature_bytes,...metadata}=row;return metadata;}
 
+const INSTITUTION_EVENT = 'historical_institution_recorded';
+const institutionBases = new Set(['administrator', 'institutional_reference', 'email_domain']);
+
+function institutionText(value, label, limit) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text || text.length > limit || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) invalid('Invalid ' + label);
+  return text;
+}
+
 // An evidence archive, deliberately without a Google client or delivery method.
 export class HistoricalArchive {
   constructor(db){this.db=db;}
   get(id){return this.db.prepare('SELECT * FROM historical_records WHERE id=?').bind(id).first();}
-  async list(){return (await this.db.prepare('SELECT id,applicant_name,institution,document_date,approved_by,approval_date,shared_by,original_filename,imported_at FROM historical_records ORDER BY COALESCE(document_date,\'\') DESC,imported_at DESC LIMIT 250').all()).results;}
+  async list() {
+    const result = await this.db.prepare(`
+      WITH latest AS (
+        SELECT json_extract(details_json, '$.historicalId') AS record_id, MAX(id) AS event_id
+        FROM access_events WHERE event = ? GROUP BY record_id
+      )
+      SELECT r.id, r.applicant_name, r.document_date, r.approved_by, r.approval_date,
+        r.shared_by, r.original_filename, r.imported_at,
+        COALESCE(json_extract(e.details_json, '$.institution'), r.institution) AS institution,
+        json_extract(e.details_json, '$.basis') AS institution_basis
+      FROM historical_records r
+      LEFT JOIN latest ON latest.record_id = r.id
+      LEFT JOIN access_events e ON e.id = latest.event_id
+      ORDER BY COALESCE(r.document_date, '') DESC, r.imported_at DESC LIMIT 250
+    `).bind(INSTITUTION_EVENT).all();
+    return result.results;
+  }
   async events(id){return (await this.db.prepare("SELECT * FROM access_events WHERE json_extract(details_json,'$.historicalId')=? ORDER BY id").bind(id).all()).results;}
+  async institution(id) {
+    const event = await this.db.prepare(`
+      SELECT actor, created_at, details_json FROM access_events
+      WHERE event = ? AND json_extract(details_json, '$.historicalId') = ? ORDER BY id DESC LIMIT 1
+    `).bind(INSTITUTION_EVENT, id).first();
+    if (!event) return null;
+    const {institution, source, basis} = JSON.parse(event.details_json);
+    return {institution, source, basis, recorded_by: event.actor, recorded_at: event.created_at};
+  }
+  async recordInstitution(id, value, actor) {
+    if (!await this.get(id)) invalid('Historical record not found', 404);
+    const institution = institutionText(value?.institution, 'institution', 300);
+    const source = institutionText(value?.source, 'institution source', 1000);
+    const basis = value?.basis;
+    if (!institutionBases.has(basis)) invalid('Select the basis for the affiliation');
+
+    const previous = await this.institution(id);
+    if (previous?.institution === institution && previous.source === source && previous.basis === basis) {
+      return {annotation: previous, replayed: true, permissionsChanged: false};
+    }
+    await auditStatement(this.db, {
+      event: INSTITUTION_EVENT,
+      actor: actor.email,
+      details: {historicalId: id, institution, source, basis, permissionsChanged: false}
+    }).run();
+    return {annotation: await this.institution(id), replayed: false, permissionsChanged: false};
+  }
   async contacts(id){
     const event=await this.db.prepare("SELECT actor,created_at,details_json FROM access_events WHERE event='historical_contacts_recorded' AND json_extract(details_json,'$.historicalId')=? ORDER BY id DESC LIMIT 1").bind(id).first();
     if(!event)return null;

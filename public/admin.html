@@ -38,4 +38,22 @@
   <div class="record-detail-heading">
     <h2 id="applicant" tabindex="-1"></h2>
     <button id="close-record" type="button">Back to records</button>
-  </div><dl id="request-fields"></dl><a id="evidence" href="#">Download signed EULA</a><p id="signature-hash" class="hash"></p><form id="decision-form"><label class="check"><input id="signature-checked" type="checkbox">I checked the signed PDF against the current agreement.</label><label class="check"><input id="identity-checked" type="checkbox">I verified the applicant’s institutional identity and intended use.</label><label>Review note<textarea id="review-note" maxlength="2000" rows="3"></textarea></label><div class="admin-tools"><button id="approve" type="button">Approve and grant Drive access</button><button id="deny" type="button">Deny request</button><button id="retry" type="button">Retry approved delivery</button></div></form><form id="historical-contacts" hidden aria-label="Record historical contact emails" autocomplete="off"><h3>Reported contact addresses</h3><p>This appends an audit entry. It does not verify ownership, invite anyone or change Drive permissions.</p><label>Institutional email<input name="institutional_email" type="email" maxlength="254"></label><label>Alternate emails (comma-separated)<input name="alternate_emails" maxlength="1300"></label><label>Contact source<textarea name="contact_source" required maxlength="1000" rows="2"></textarea></label><button id="save-historical-contacts" type="submit">Record contact emails</button><p id="contact-save-status" role="status"></p></form><h3>Audit history</h3><div id="history"></div></section></main><script type="module" src="/admin.js"></script></body></html>
+  </div><dl id="request-fields"></dl><a id="evidence" href="#">Download signed EULA</a><p id="signature-hash" class="hash"></p><form id="decision-form"><label class="check"><input id="signature-checked" type="checkbox">I checked the signed PDF against the current agreement.</label><label class="check"><input id="identity-checked" type="checkbox">I verified the applicant’s institutional identity and intended use.</label><label>Review note<textarea id="review-note" maxlength="2000" rows="3"></textarea></label><div class="admin-tools"><button id="approve" type="button">Approve and grant Drive access</button><button id="deny" type="button">Deny request</button><button id="retry" type="button">Retry approved delivery</button></div></form><form id="historical-contacts" hidden aria-label="Record historical contact emails" autocomplete="off"><h3>Reported contact addresses</h3><p>This appends an audit entry. It does not verify ownership, invite anyone or change Drive permissions.</p><label>Institutional email<input name="institutional_email" type="email" maxlength="254"></label><label>Alternate emails (comma-separated)<input name="alternate_emails" maxlength="1300"></label><label>Contact source<textarea name="contact_source" required maxlength="1000" rows="2"></textarea></label><button id="save-historical-contacts" type="submit">Record contact emails</button><p id="contact-save-status" role="status"></p></form>
+<details id="historical-institution" hidden>
+  <summary>Record institution</summary>
+  <form id="institution-form" aria-label="Record historical institution" autocomplete="off">
+    <label>Institution<input name="institution" required maxlength="300"></label>
+    <label>Affiliation evidence
+      <select name="basis" required>
+        <option value="">Choose evidence</option>
+        <option value="administrator">Confirmed by an administrator</option>
+        <option value="institutional_reference">Institutional reference</option>
+        <option value="email_domain">Email domain only · unconfirmed</option>
+      </select>
+    </label>
+    <label>Institution source<textarea name="source" required maxlength="1000" rows="2"></textarea></label>
+    <button id="save-institution" type="submit">Save institution</button>
+    <p id="institution-save-status" role="status"></p>
+  </form>
+</details>
+<h3>Audit history</h3><div id="history"></div></section></main><script type="module" src="/admin.js"></script></body></html>

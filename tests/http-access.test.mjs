@@ -77,3 +77,57 @@ test('historical contact updates reject unauthorised actors, invalid and duplica
  for(const body of [{...valid,source:''},{...valid,contacts:[]},{...valid,contacts:[{kind:'owner',email:'person@example.org'}]},{...valid,contacts:[{kind:'alternate',email:'invalid'}]},{...valid,contacts:[...valid.contacts,...valid.contacts]}])assert.equal((await review(f,path,sam,body)).status,400);
  assert.equal(f.sqlite.prepare("SELECT count(*) AS n FROM access_events WHERE event='historical_contacts_recorded'").get().n,0);
 });
+
+test('historical affiliations are searchable metadata with append-only provenance', async () => {
+  const f = fixture();
+  const original = historicalSubmission();
+  original.set('institution', 'Original University');
+  const {record} = await (await importHistorical(f, original)).json();
+  const path = 'historical/' + record.id;
+  const list = async () => (await (await review(f, 'historical')).json()).records[0];
+  assert.equal((await list()).institution, 'Original University');
+  assert.equal((await list()).institution_basis, null);
+
+  f.fetcher = async url => {
+    assert(url.endsWith('/cdn-cgi/access/certs'), 'Affiliation recording must only fetch Access signing keys');
+    return Response.json({keys: [jwk]});
+  };
+  const inferred = {institution: 'Fixture Institute', basis: 'email_domain', source: 'Supplied domain'};
+  const save = await review(f, path + '/institution', sam, inferred);
+  assert.equal(save.status, 200);
+  assert.equal((await save.json()).annotation.recorded_by, sam);
+  assert.equal((await list()).institution_basis, 'email_domain');
+  assert.equal((await (await review(f, path + '/institution', sam, inferred)).json()).replayed, true);
+
+  const verified = {...inferred, basis: 'institutional_reference', source: 'Official affiliation page'};
+  assert.equal((await review(f, path + '/institution', sean, verified)).status, 200);
+  const detail = await (await review(f, path)).json();
+  assert.equal(detail.record.institution, 'Original University');
+  assert.equal(detail.record.signature_sha256, record.signature_sha256);
+  assert.equal(detail.institution_annotation.recorded_by, sean);
+  assert.equal(detail.institution_annotation.source, verified.source);
+  assert.equal((await list()).institution, verified.institution);
+  assert.equal((await list()).institution_basis, verified.basis);
+  const events = detail.events.filter(event => event.event === 'historical_institution_recorded');
+  assert.deepEqual(events.map(event => JSON.parse(event.details_json).basis), ['email_domain', 'institutional_reference']);
+  assert(events.every(event => JSON.parse(event.details_json).permissionsChanged === false));
+});
+
+test('historical affiliation writes require an authorised same-origin administrator and evidence', async () => {
+  const f = fixture();
+  const {record} = await (await importHistorical(f, historicalSubmission())).json();
+  const path = 'historical/' + record.id + '/institution';
+  const body = {institution: 'Fixture Institute', basis: 'administrator', source: 'Administrator confirmation'};
+  assert.equal((await review(f, path, 'intruder@example.org', body)).status, 401);
+  const crossOrigin = new Request(origin + '/api/review/' + path, {
+    method: 'POST',
+    headers: {'Cf-Access-Jwt-Assertion': await token(sam), Origin: 'https://elsewhere.example', 'content-type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  assert.equal((await accessApi(crossOrigin, f.env, f.fetcher)).status, 403);
+  for (const invalid of [{...body, institution: ''}, {...body, source: ' '}, {...body, basis: 'guess'}]) {
+    assert.equal((await review(f, path, sam, invalid)).status, 400);
+  }
+  const result = await (await review(f, 'historical/' + record.id)).json();
+  assert.equal(result.institution_annotation, null);
+});
