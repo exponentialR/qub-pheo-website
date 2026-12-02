@@ -244,3 +244,18 @@ Seven supplied addresses on four historical records were checked against the
 live UI and four attributed audit entries (snapshot 44). Original PDF hashes
 remain unchanged; no new approval, invitation or permission grant was made.
 54 tests pass. Applicant contact values are private and excluded from this repo.
+
+## Access records table — 2 December 2026
+
+Production deployment `f258b01d-bad4-4f69-afb6-97304e77eab1` uses source `0534a06`.
+The private dashboard lists current and historical records in one table, with
+name and institution search and filters including **Needs attention**. Select a
+name to open its signed PDF and audit history. Historical review information is
+labelled as reported approval. This release requires no database migration.
+
+All 907 package entries were verified. The archive SHA-256 is
+`a1dbcfa6a83416d076f0fd488892202f11ac6275a46dd9c47c9303f03855e862`.
+The 54 repository tests passed. Live verification covered search, filters, the
+existing delivery audit, and historical record details. Public intake remained
+enabled and the deployment alias rejected anonymous review calls. The preceding
+production deployment `1b458d0c-bb16-460e-aca2-9efde3546d17` is the rollback target.
