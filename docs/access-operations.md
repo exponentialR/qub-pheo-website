@@ -259,3 +259,18 @@ The 54 repository tests passed. Live verification covered search, filters, the
 existing delivery audit, and historical record details. Public intake remained
 enabled and the deployment alias rejected anonymous review calls. The preceding
 production deployment `1b458d0c-bb16-460e-aca2-9efde3546d17` is the rollback target.
+
+### Recorded historical affiliations
+
+Open a historical record and expand **Record institution**. Supply the
+institution, the basis for the affiliation and a source. Each save appends a
+`historical_institution_recorded` audit event with the signed-in administrator
+and timestamp. The latest annotation appears in the table and is searchable.
+An affiliation inferred from an email domain is labelled **unconfirmed**.
+
+Production deployment `2938a9f7-413b-4ddc-82d5-ac71f21ed844` uses source
+`d47bbfa`. The 56 tests pass, and all 907 public package entries were verified.
+The live table and audit snapshot 76 confirm four affiliation updates and
+unchanged original PDF hashes. The preceding production version
+`f258b01d-bad4-4f69-afb6-97304e77eab1` is the rollback target. This release
+requires no database migration.
